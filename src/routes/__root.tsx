@@ -1,7 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { SessionProvider } from "@/components/session";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 
@@ -15,7 +14,7 @@ export const Route = createRootRoute({
       { title: APP_NAME },
       {
         name: "description",
-        content: "Fair event tickets as vaulted NFTs — capped resale, dynamic QR gate.",
+        content: "Browse shows, buy with demo credits, and send tickets securely to another account.",
       },
       { name: "theme-color", content: "#1c4f9c" },
     ],
@@ -40,10 +39,8 @@ export const Route = createRootRoute({
       <body>
         <PreviewHostBridge />
         <AuthProvider>
-          <SessionProvider>
             <Outlet />
             <Toaster position="top-center" richColors />
-          </SessionProvider>
         </AuthProvider>
         <Scripts />
       </body>

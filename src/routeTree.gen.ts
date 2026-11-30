@@ -10,16 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as KycRouteImport } from './routes/kyc'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MyTicketsRouteImport } from './routes/my-tickets'
 import { Route as OrganizerRouteImport } from './routes/organizer'
-import { Route as AdminConfigRouteImport } from './routes/admin.config'
-import { Route as AdminKycRouteImport } from './routes/admin.kyc'
-import { Route as AdminOrganizersRouteImport } from './routes/admin.organizers'
+import { Route as AccountSecurityRouteImport } from './routes/account.security'
 import { Route as EventsEventIdRouteImport } from './routes/events.$eventId'
-import { Route as OrganizerMintRouteImport } from './routes/organizer.mint'
 import { Route as OrganizerScanRouteImport } from './routes/organizer.scan'
 
 const IndexRoute = IndexRouteImport.update({
@@ -27,14 +23,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KycRoute = KycRouteImport.update({
-  id: '/kyc',
-  path: '/kyc',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -52,30 +43,15 @@ const OrganizerRoute = OrganizerRouteImport.update({
   path: '/organizer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminConfigRoute = AdminConfigRouteImport.update({
-  id: '/config',
-  path: '/config',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminKycRoute = AdminKycRouteImport.update({
-  id: '/kyc',
-  path: '/kyc',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminOrganizersRoute = AdminOrganizersRouteImport.update({
-  id: '/organizers',
-  path: '/organizers',
-  getParentRoute: () => AdminRoute,
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/account/security',
+  path: '/account/security',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EventsEventIdRoute = EventsEventIdRouteImport.update({
   id: '/events/$eventId',
   path: '/events/$eventId',
   getParentRoute: () => rootRouteImport,
-} as any)
-const OrganizerMintRoute = OrganizerMintRouteImport.update({
-  id: '/mint',
-  path: '/mint',
-  getParentRoute: () => OrganizerRoute,
 } as any)
 const OrganizerScanRoute = OrganizerScanRouteImport.update({
   id: '/scan',
@@ -85,99 +61,75 @@ const OrganizerScanRoute = OrganizerScanRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
-  '/kyc': typeof KycRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/my-tickets': typeof MyTicketsRoute
   '/organizer': typeof OrganizerRouteWithChildren
-  '/admin/config': typeof AdminConfigRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/organizers': typeof AdminOrganizersRoute
+  '/account/security': typeof AccountSecurityRoute
   '/events/$eventId': typeof EventsEventIdRoute
-  '/organizer/mint': typeof OrganizerMintRoute
   '/organizer/scan': typeof OrganizerScanRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
-  '/kyc': typeof KycRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/my-tickets': typeof MyTicketsRoute
   '/organizer': typeof OrganizerRouteWithChildren
-  '/admin/config': typeof AdminConfigRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/organizers': typeof AdminOrganizersRoute
+  '/account/security': typeof AccountSecurityRoute
   '/events/$eventId': typeof EventsEventIdRoute
-  '/organizer/mint': typeof OrganizerMintRoute
   '/organizer/scan': typeof OrganizerScanRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRouteWithChildren
-  '/kyc': typeof KycRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/my-tickets': typeof MyTicketsRoute
   '/organizer': typeof OrganizerRouteWithChildren
-  '/admin/config': typeof AdminConfigRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/organizers': typeof AdminOrganizersRoute
+  '/account/security': typeof AccountSecurityRoute
   '/events/$eventId': typeof EventsEventIdRoute
-  '/organizer/mint': typeof OrganizerMintRoute
   '/organizer/scan': typeof OrganizerScanRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
-    | '/kyc'
+    | '/login'
     | '/marketplace'
     | '/my-tickets'
     | '/organizer'
-    | '/admin/config'
-    | '/admin/kyc'
-    | '/admin/organizers'
+    | '/account/security'
     | '/events/$eventId'
-    | '/organizer/mint'
     | '/organizer/scan'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
-    | '/kyc'
+    | '/login'
     | '/marketplace'
     | '/my-tickets'
     | '/organizer'
-    | '/admin/config'
-    | '/admin/kyc'
-    | '/admin/organizers'
+    | '/account/security'
     | '/events/$eventId'
-    | '/organizer/mint'
     | '/organizer/scan'
   id:
     | '__root__'
     | '/'
-    | '/admin'
-    | '/kyc'
+    | '/login'
     | '/marketplace'
     | '/my-tickets'
     | '/organizer'
-    | '/admin/config'
-    | '/admin/kyc'
-    | '/admin/organizers'
+    | '/account/security'
     | '/events/$eventId'
-    | '/organizer/mint'
     | '/organizer/scan'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRouteWithChildren
-  KycRoute: typeof KycRoute
+  LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
   MyTicketsRoute: typeof MyTicketsRoute
   OrganizerRoute: typeof OrganizerRouteWithChildren
+  AccountSecurityRoute: typeof AccountSecurityRoute
   EventsEventIdRoute: typeof EventsEventIdRoute
 }
 
@@ -190,18 +142,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/kyc': {
-      id: '/kyc'
-      path: '/kyc'
-      fullPath: '/kyc'
-      preLoaderRoute: typeof KycRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -225,26 +170,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/config': {
-      id: '/admin/config'
-      path: '/config'
-      fullPath: '/admin/config'
-      preLoaderRoute: typeof AdminConfigRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/kyc': {
-      id: '/admin/kyc'
-      path: '/kyc'
-      fullPath: '/admin/kyc'
-      preLoaderRoute: typeof AdminKycRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/organizers': {
-      id: '/admin/organizers'
-      path: '/organizers'
-      fullPath: '/admin/organizers'
-      preLoaderRoute: typeof AdminOrganizersRouteImport
-      parentRoute: typeof AdminRoute
+    '/account/security': {
+      id: '/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/events/$eventId': {
       id: '/events/$eventId'
@@ -252,13 +183,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/events/$eventId'
       preLoaderRoute: typeof EventsEventIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/organizer/mint': {
-      id: '/organizer/mint'
-      path: '/mint'
-      fullPath: '/organizer/mint'
-      preLoaderRoute: typeof OrganizerMintRouteImport
-      parentRoute: typeof OrganizerRoute
     }
     '/organizer/scan': {
       id: '/organizer/scan'
@@ -270,27 +194,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AdminRouteChildren {
-  AdminConfigRoute: typeof AdminConfigRoute
-  AdminKycRoute: typeof AdminKycRoute
-  AdminOrganizersRoute: typeof AdminOrganizersRoute
-}
-
-const AdminRouteChildren: AdminRouteChildren = {
-  AdminConfigRoute: AdminConfigRoute,
-  AdminKycRoute: AdminKycRoute,
-  AdminOrganizersRoute: AdminOrganizersRoute,
-}
-
-const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
-
 interface OrganizerRouteChildren {
-  OrganizerMintRoute: typeof OrganizerMintRoute
   OrganizerScanRoute: typeof OrganizerScanRoute
 }
 
 const OrganizerRouteChildren: OrganizerRouteChildren = {
-  OrganizerMintRoute: OrganizerMintRoute,
   OrganizerScanRoute: OrganizerScanRoute,
 }
 
@@ -300,11 +208,11 @@ const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRouteWithChildren,
-  KycRoute: KycRoute,
+  LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
   MyTicketsRoute: MyTicketsRoute,
   OrganizerRoute: OrganizerRouteWithChildren,
+  AccountSecurityRoute: AccountSecurityRoute,
   EventsEventIdRoute: EventsEventIdRoute,
 }
 export const routeTree = rootRouteImport

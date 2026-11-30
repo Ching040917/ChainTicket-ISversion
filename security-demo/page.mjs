@@ -1,0 +1,13 @@
+const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
+export function page(user, keys = [], notice = '', error = false) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Security Demo · ChainTicket</title><link href="/demo.css" rel="stylesheet"></head><body><main>
+  <header><p class="eyebrow">CHAINTICKET / SECURITY LAB</p><h1>Private key recovery demo</h1><p>A standalone simulation. No blockchain, real wallet keys, or funds.</p></header>
+  ${notice ? `<p class="notice" role="${error ? 'alert' : 'status'}">${escape(notice)}</p>` : ''}
+  ${user ? `<section><div class="row"><div><p class="eyebrow">AUTHENTICATED SESSION</p><h2>${escape(user.email)}</h2></div><form action="/logout" method="post"><button class="secondary">Sign out</button></form></div></section>
+  <section><p class="eyebrow">KEY RECOVERY / 2 OF 3</p><h2>Simulated private keys</h2><p>Each share store receives one fragment; the main database stores only the owner and verification digest.</p><form method="post" action="/generate"><button>Generate private key</button></form>
+  ${keys.length ? `<form class="recovery" action="/recover" method="post"><label>Private key ID<select name="keyId" required>${keys.map(id=>`<option>${escape(id)}</option>`).join('')}</select></label><fieldset><legend>Share stores to read</legend>${['A','B','C'].map(s=>`<label class="check"><input type="checkbox" checked name="share" value="${s}"> Store ${s}</label>`).join('')}</fieldset><p>Deselect stores to simulate unavailability without taking a database offline. Verification never displays the key.</p><button>Verify recovery</button></form>` : '<p>No private keys generated yet.</p>'}</section>` : `<section><p class="eyebrow">ACCOUNT ACCESS</p><h2>Sign in</h2><p>Use a demo email and password. Signing in only contacts the main database.</p>${authForm(false)}</section><details><summary>Create a demo account</summary>${authForm(true)}</details>`}
+  </main></body></html>`;
+}
+function authForm(newUser) {
+  return `<form method="post" action="/${newUser ? 'register' : 'login'}"><label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Password<input name="password" type="password" autocomplete="${newUser ? 'new-password' : 'current-password'}" required></label>${newUser ? '<p>Choose a unique test password of at least 12 characters.</p>' : ''}<button>${newUser ? 'Create account' : 'Sign in'}</button></form>`;
+}

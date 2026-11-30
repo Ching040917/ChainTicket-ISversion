@@ -1,0 +1,15 @@
+{
+  "name": "chainticket-security-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node --env-file=../.env.local migrate.mjs",
+    "start": "node --env-file=../.env.local server.mjs",
+    "test:live": "node --env-file=../.env.local --test demo.test.mjs"
+  },
+  "dependencies": {
+    "argon2": "0.45.2",
+    "pg": "8.23.1",
+    "shamir-secret-sharing": "0.0.4"
+  }
+}
