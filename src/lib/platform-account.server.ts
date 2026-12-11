@@ -88,26 +88,7 @@ export function authenticate(mode: "login" | "register", data: { email: string; 
     limit("auth", 30);
     const ip = getRequestIP();
     if (ip) limit(`auth:${ip}`, 10);
-    const client = await pool("MAIN").connect();
-    let discard = false;
-    let token: string;
-    try {
-      // A failed registration or rotation leaves both the account and old session unchanged.
-      await client.query("BEGIN");
-      if (mode === "register") {
-        const user = await auth.register(client, data.email, data.password);
-        token = await auth.createSession(client, user.id);
-      } else {
-        token = await auth.login(client, data.email, data.password);
-      }
-      await auth.logout(client, getCookie(cookieName));
-      await client.query("COMMIT");
-    } catch (err) {
-      try { await client.query("ROLLBACK"); } catch { discard = true; }
-      throw err;
-    } finally {
-      client.release(discard);
-    }
+    const token = await auth.authenticate(mainStore(), () => shareLabels.map(shard), mode, data, getCookie(cookieName));
     sessionCookie(token);
   });
 }

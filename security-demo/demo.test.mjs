@@ -49,17 +49,18 @@ test('live Neon: login, ownership, independent shares and recovery threshold', a
     await post('/recover',fields('ABC'),b,404); await post('/recover',fields('ABC'),'',401);
     await post('/logout',{},a); await post('/recover',fields('ABC'),a,401);
   });
-  await t.test('login still works with all shard queries unavailable',async()=>{
-    // A read-only Postgres transaction is not needed: closed clients model unreachable stores locally.
+  await t.test('one available login share never issues a session',async()=>{
     const closed = connect(); await Promise.all(closed.map(p=>p.end()));
-    const offline = demoServer([main,...closed.slice(1)]).listen(0,'127.0.0.1'); await once(offline,'listening');
+    const offline = demoServer([main,shards[0],...closed.slice(2)]).listen(0,'127.0.0.1');
+    await once(offline,'listening');
     try {
       const base = `http://127.0.0.1:${offline.address().port}`;
-      const r = await fetch(base+'/login',{method:'POST',headers:{origin:base},body:new URLSearchParams({email:emails[0],password})});
-      assert.equal(r.status,200); assert.match(await r.text(),/Signed in\./);
-      const cookie = r.headers.get('set-cookie').split(';')[0];
-      const denied = await fetch(base+'/recover',{method:'POST',headers:{origin:base,cookie},body:new URLSearchParams(fields('ABC'))});
-      assert.equal(denied.status,503); await denied.text();
+      const signIn = password => fetch(base+'/login',{method:'POST',headers:{origin:base},body:new URLSearchParams({email:emails[0],password})});
+      const wrong = await signIn('incorrect');
+      assert.equal(wrong.status,401); assert.equal(wrong.headers.get('set-cookie'),null); await wrong.text();
+      const denied = await signIn(password);
+      assert.equal(denied.status,503); assert.equal(denied.headers.get('set-cookie'),null);
+      assert.match(await denied.text(),/Could not verify two matching shares/);
     } finally { offline.closeAllConnections(); await new Promise(resolve=>offline.close(resolve)); }
   });
 });

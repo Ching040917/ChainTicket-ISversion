@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { connect } from './db.mjs';
-import { register, login, account, logout } from './auth.mjs';
+import { register, authenticate, account, logout } from './auth.mjs';
 import { generate, listKeys, recover } from './keys.mjs';
 import { page } from './page.mjs';
 
@@ -40,9 +40,9 @@ export function demoServer([main,...shards]) {
       if (dest.pathname === '/register' || dest.pathname === '/login') {
         if (Date.now() >= windowEnd) { windowEnd = Date.now() + 60000; attempts = 0; }
         if (++attempts > 30) throw fail(429,'Too many attempts. Try again in one minute.');
-        const args = [main,data.get('email'),data.get('password')];
-        if (dest.pathname === '/register') { await register(...args); result = 'registered'; }
-        else { const session = await login(...args); if (token) await logout(main,token); res.setHeader('Set-Cookie',`${cookie}=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600`); user = await account(main,session); result = 'signedIn'; }
+        const email = data.get('email'), password = data.get('password');
+        if (dest.pathname === '/register') { await register(main,email,password); result = 'registered'; }
+        else { const session = await authenticate(main,()=>shards,'login',{email,password},token); res.setHeader('Set-Cookie',`${cookie}=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600`); user = await account(main,session); result = 'signedIn'; }
       } else {
         user = token ? await account(main,token) : null;
         if (!user) throw fail(401,'Sign in to continue.');

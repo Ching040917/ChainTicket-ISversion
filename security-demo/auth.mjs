@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import argon2 from 'argon2';
+import { discardShares, verifyLoginKey } from './keys.mjs';
 
 // node-argon2 generates a fresh random salt for each hash and embeds it in the PHC string.
 const hashOptions = { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 };
@@ -36,7 +37,7 @@ export async function register(main, email, password) {
   return result.rows[0];
 }
 
-export async function login(main, email, password) {
+async function verifyPassword(main, email, password) {
   email = normalizedEmail(email);
   if (!email || typeof password !== 'string' || Buffer.byteLength(password) > 1024) {
     throw error(401, 'Invalid email or password.');
@@ -46,13 +47,33 @@ export async function login(main, email, password) {
   const { rows: [user] } = await main.query('SELECT id, password_hash FROM demo_accounts WHERE email = $1', [email]);
   const matches = await argon2.verify(user?.password_hash ?? fallback, password);
   if (!matches || !user) throw error(401, 'Invalid email or password.');
-  return createSession(main, user.id);
+  return user.id;
 }
 
-export async function createSession(main, accountId) {
-  const token = randomBytes(32).toString('base64url');
-  await main.query('INSERT INTO demo_sessions (token_hash, account_id) VALUES ($1, $2)', [tokenHash(token), accountId]);
-  return token;
+export async function authenticate(main, getShards, mode, { email, password }, oldToken) {
+  const client = await main.connect();
+  let discard = false, committing = false;
+  let shards, createdKey;
+  try {
+    await client.query('BEGIN');
+    const ownerId = mode === 'register' ? (await register(client, email, password)).id : await verifyPassword(client, email, password);
+    shards = getShards();
+    createdKey = await verifyLoginKey(client, shards, ownerId);
+
+    const token = randomBytes(32).toString('base64url');
+    await client.query('INSERT INTO demo_sessions (token_hash, account_id) VALUES ($1, $2)', [tokenHash(token), ownerId]);
+    await logout(client, oldToken);
+    committing = true;
+    await client.query('COMMIT');
+    return token;
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch { discard = true; }
+    // Never remove shares when the database might already have committed the key.
+    if (createdKey && !committing) await discardShares(shards, createdKey);
+    throw error;
+  } finally {
+    client.release(discard);
+  }
 }
 
 export async function account(main, token) {

@@ -12,7 +12,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Open http://127.0.0.1:8080/marketplace. Migration adds the ticket schema to the main store used by existing accounts. The three share stores are used only by the independent account-security exercise.
+Open http://127.0.0.1:8080/marketplace. Migration updates the main account and ticket schema without resetting existing accounts, tickets, or balances.
 
 ## Customer walkthrough
 
@@ -28,7 +28,9 @@ The session, not an email or account ID supplied by the browser, identifies the 
 
 ## Account security
 
-Open `/account/security` directly for the optional **Private key recovery demo**. It splits a random 32-byte secret across three stores; two matching shares verify recovery without displaying the secret. This simulates private-key storage, not a wallet or a signing key. Login uses Argon2id and a session; purchases never read key shares. Splitting does not protect against a compromised backend or an administrator with access to all stores.
+Sign-in verifies the email and Argon2id password first. Before issuing a session, the server reconstructs the account's simulated private key from two matching shares and verifies its digest. The first successful enrollment writes all three shares, including for existing accounts on their next sign-in. An enrolled account can sign in with any two valid shares; fewer than two prevents sign-in. Existing sessions and ticket operations do not read the share stores.
+
+The key is a random 32-byte secret, not a wallet key or a second authentication factor. The full secret is not returned to the browser. `/account/security` still lets a signed-in user try recovery with separate practice keys. Share splitting does not protect against a compromised backend or an administrator with access to two stores.
 
 ## Verification
 

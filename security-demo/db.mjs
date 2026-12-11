@@ -1,7 +1,7 @@
 import pg from 'pg';
 
 export const stores = ['MAIN', 'SHARE_A', 'SHARE_B', 'SHARE_C'];
-// Keep one pool per requested store. Auth and key listing only open MAIN.
+// Reuse a pool per store. Existing session lookups need only MAIN.
 export function storeConnector() {
   const pools = new Map();
   const hosts = new Set();

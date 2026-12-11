@@ -6,6 +6,12 @@ import { chromium } from 'playwright';
 import { connect } from './db.mjs';
 
 const base = 'http://127.0.0.1:8080';
+
+async function removeShares(main, shards, emails) {
+  const {rows} = await main.query('SELECT k.id FROM demo_keys k JOIN demo_accounts a ON a.id=k.owner_id WHERE a.email=ANY($1)',[emails]);
+  await Promise.all(shards.map(shard => shard.query('DELETE FROM demo_key_shares WHERE key_id=ANY($1::uuid[])',[rows.map(r=>r.id)])));
+}
+
 test('email sign-in persists and protects account security', async t => {
   const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
   const pools = connect(), [main,...shards] = pools;
@@ -13,8 +19,7 @@ test('email sign-in persists and protects account security', async t => {
   t.after(async () => {
     await browser.close();
     try {
-      const {rows} = await main.query('SELECT k.id FROM demo_keys k JOIN demo_accounts a ON a.id=k.owner_id WHERE a.email=$1',[email]);
-      for (const shard of shards) await shard.query('DELETE FROM demo_key_shares WHERE key_id=ANY($1::uuid[])',[rows.map(r=>r.id)]);
+      await removeShares(main,shards,[email]);
       await main.query('DELETE FROM demo_accounts WHERE email=$1',[email]);
     } finally { await Promise.all(pools.map(p=>p.end())); }
   });
@@ -36,18 +41,29 @@ test('email sign-in persists and protects account security', async t => {
   await button('Sign out').click(); await page.waitForURL(base+'/marketplace');
   await go('/account/security'); await page.waitForURL(url=>url.pathname==='/login');
   await fill(password+'wrong'); await button('Sign in with email').click(); await page.getByRole('alert').filter({hasText:/invalid/i}).waitFor();
+  const {rows:[{id: loginKey}]} = await main.query(
+    'SELECT k.id FROM demo_keys k JOIN demo_accounts a ON a.id=k.owner_id WHERE a.email=$1 AND k.for_login',[email]);
+  // Remove shares only from this disposable account; restore B for the two-share case.
+  await shards[2].query('DELETE FROM demo_key_shares WHERE key_id=$1',[loginKey]);
+  const {rows:[{share}]} = await shards[1].query('DELETE FROM demo_key_shares WHERE key_id=$1 RETURNING share',[loginKey]);
+  await fill(password); await button('Sign in with email').click();
+  await page.getByRole('alert').filter({hasText:/Could not verify two matching shares/}).waitFor();
+  await go('/account/security'); await page.waitForURL(url=>url.pathname==='/login');
+  await shards[1].query('INSERT INTO demo_key_shares (key_id, share) VALUES ($1,$2)',[loginKey,share]);
+  share.fill(0);
   await fill(password); await button('Sign in with email').click(); await page.waitForURL(base+'/account/security');
   await page.getByLabel('Private key ID').waitFor(); await button('Sign out').click(); await page.waitForURL(base+'/marketplace');
 });
 
 test('host publishes; A buys then transfers to B; only B’s current pass admits once', async t => {
   const browser = await chromium.launch({channel: process.env.BROWSER_CHANNEL || undefined});
-  const pools = connect(), [main] = pools;
+  const pools = connect(), [main,...shards] = pools;
   const emails = ['host','a','b'].map(role => `${role}-${randomUUID()}@example.invalid`);
   const password = randomBytes(18).toString('hex');
   t.after(async () => {
     await browser.close();
     try {
+      await removeShares(main,shards,emails);
       await main.query('DELETE FROM demo_shows WHERE organizer_id IN (SELECT id FROM demo_accounts WHERE email=$1)',[emails[0]]);
       await main.query('DELETE FROM demo_accounts WHERE email=ANY($1)',[emails]);
     } finally { await Promise.all(pools.map(p=>p.end())); }
