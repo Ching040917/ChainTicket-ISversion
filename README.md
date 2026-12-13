@@ -2,9 +2,28 @@
 
 This BTIS2073 fork uses email/password accounts and PostgreSQL for ticket ownership. The marketplace accepts simulated credits only. No browser wallet, blockchain RPC, smart contract deployment, gas, or real payment is required. The original contracts in this repository are historical reference, not a second source of ticket ownership. Existing on-chain assets are not imported, transferred or modified.
 
-## Run locally
+## Run locally (lecturer quick start)
 
-Use Node.js 24 and npm. Configure four distinct Neon Postgres endpoints in the ignored root `.env.local` file with `sslmode=verify-full`: `DEMO_MAIN_URL` and `DEMO_SHARE_A_URL`, `DEMO_SHARE_B_URL`, `DEMO_SHARE_C_URL`. Never commit credentials.
+You need [Node.js 24 with npm](https://nodejs.org/en/download), internet access and **four distinct Neon Postgres endpoints**. GitHub does not include database credentials. Use demo databases and test accounts only.
+
+### 1. Download and configure
+
+On GitHub, select **Code → Download ZIP** and extract it, or clone this repository. Open a terminal in the folder containing `package.json` and `.env.example`, **not** in `security-demo`. Run all commands from this folder.
+
+If you already have a configured `.env.local`, keep it and go to step 2. Otherwise:
+
+1. In the [Neon Console](https://console.neon.tech), create four empty Postgres projects: `main`, `share-a`, `share-b` and `share-c`. Four databases on the same endpoint will not work.
+2. Copy [`.env.example`](.env.example) to `.env.local` in the same folder. In Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   notepad .env.local
+   ```
+
+3. In each project, click **Connect**, keep the default database and owner role, and turn **Connection pooling** off. Copy the full `postgresql://` connection string after `=` on the corresponding line: `main` → `DEMO_MAIN_URL`, `share-a` → `DEMO_SHARE_A_URL`, and likewise for B and C.
+4. In all four URLs, change `sslmode=require` to `sslmode=verify-full`. Keep any other parameters. Save `.env.local` (not `.env.local.txt`). **Never put credentials in `.env.example` or upload `.env.local`.**
+
+### 2. Install and start
 
 ```sh
 npm ci
@@ -12,15 +31,18 @@ npm run db:migrate
 npm run dev
 ```
 
-Open http://127.0.0.1:8080/marketplace. Migration updates the main account and ticket schema without resetting existing accounts, tickets, or balances.
+`db:migrate` creates the tables and four sample shows without resetting existing accounts, purchases or stock. Check that `MAIN`, `SHARE_A`, `SHARE_B` and `SHARE_C` each print `schema ready`. If any fails, check the corresponding URL in `.env.local` before continuing.
+
+Keep the terminal open and visit [the marketplace](http://127.0.0.1:8080/marketplace). Use `Ctrl+C` to stop. On subsequent runs, only `npm run dev` is needed. If PowerShell blocks `npm.ps1`, use `npm.cmd` instead of `npm`.
 
 ## Customer walkthrough
 
-1. Open **Shows** and choose an event: Campus Music Night, Student Film Festival, Robotics Showcase, or Campus Basketball Final. Migration adds these once without resetting purchases or stock.
-2. Choose **Sign in to buy**. Sign in or create an account; both return you to the selected event. New accounts start with 100 credits.
-3. Select **Buy ticket**. **My tickets** shows the ticket and remaining balance. Refresh to verify the purchase persists.
+1. Open **Shows → Student Film Festival** (15 credits).
+2. Select **Sign in to buy → Create an account**. Use an unused test email (e.g. `reviewer@example.invalid`) and a new password of at least 12 characters. Select **Create account** to return to the show with 100 credits.
+3. Select **Buy ticket**. **My tickets** should show one ticket and **85 credits**. Refresh to verify the purchase persists.
+4. Open **Ticket options → Cancel ticket** and confirm. The ticket should disappear and the balance should return to **100 credits**.
 
-To cancel an unused ticket, open **Ticket options → Cancel ticket** and confirm. The seat returns to the show, the entry pass stops working, and the original buyer gets the full purchase price back in demo credits. For a transferred ticket, only the current holder can cancel; the refund still goes to the buyer.
+Cancellation returns the seat to the show and invalidates the entry pass. For a transferred ticket, only the current holder can cancel; the refund still goes to the original buyer.
 
 **Ticket options** also contains the entry pass and transfer form. For a separate admission demonstration, publish your own event at `/organizer` and use its admission gate; the built-in events have no organizer account.
 
@@ -32,17 +54,24 @@ Sign-in verifies the email and Argon2id password first. Before issuing a session
 
 The key is a random 32-byte secret, not a wallet key or a second authentication factor. The full secret is not returned to the browser. `/account/security` still lets a signed-in user try recovery with separate practice keys. Share splitting does not protect against a compromised backend or an administrator with access to two stores.
 
-## Verification
+## Optional verification
 
-With migration complete, run the focused live ledger tests. Start the site before running the browser tests. These checks create and remove synthetic records; use demo databases.
+To check login on Windows with Microsoft Edge, leave the site running on port 8080 and open a **second PowerShell window in the project folder**:
+
+```powershell
+$env:BROWSER_CHANNEL = "msedge"
+node --env-file=.env.local --test --test-name-pattern="email sign-in" security-demo/site.test.mjs
+```
+
+Expect **1 pass, 0 failures**. The test uses a temporary account. With the same correct password, one share blocks sign-in and restoring a second share permits it. No database needs to be taken offline.
+
+For the full ledger and browser checks, use the same terminal. These checks create and remove synthetic records. Without Edge, install Playwright Chromium with `npx playwright install chromium` and leave `BROWSER_CHANNEL` unset.
 
 ```sh
 node --env-file=.env.local --test security-demo/ticketing.test.mjs security-demo/demo.test.mjs
 node --env-file=.env.local --test security-demo/site.test.mjs
 npm run typecheck
 ```
-
-The browser check uses Playwright Chromium; set `BROWSER_CHANNEL=msedge` to use installed Microsoft Edge instead.
 
 ## Origin and license
 
